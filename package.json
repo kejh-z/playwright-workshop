@@ -1,0 +1,20 @@
+
+{
+  "name": "playwright-workshop",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:docker": "docker run --rm -v %cd%:/app -w /app mcr.microsoft.com/playwright:v1.61.0-jammy npx playwright test",
+    "test:ui": "docker run --rm -it -v %cd%:/app -w /app mcr.microsoft.com/playwright:v1.61.0-jammy npx playwright test --ui"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.61.0",
+    "@types/node": "^25.9.3"
+  }
+}
+
