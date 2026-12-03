@@ -90,12 +90,9 @@ failed runs and continues the schedule; keep the terminal/process running.
 For unattended runs after sign-in or restart, schedule the command with Windows
 Task Scheduler rather than relying on an open VS Code terminal.
 
-If the demo account credentials change, set `TOOLSHOP_TEST_EMAIL` and
-`TOOLSHOP_TEST_PASSWORD` in the local environment before running authenticated
-tests. The four supplied public demo-account email/password pairs are listed in
-`tests/toolshop/demo-accounts.ts` and are tracked in this repository. Do not add
-private or production credentials to that file. Authenticated tests continue
-to use customer2 by default unless the environment variables override it.
+Set `TOOLSHOP_TEST_EMAIL` and `TOOLSHOP_TEST_PASSWORD` in the ignored local
+`.env` file before running authenticated tests. Credentials are not stored in
+tracked source files.
 
 ## Restarting after shutdown
 
