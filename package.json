@@ -6,7 +6,10 @@
   "main": "index.js",
   "scripts": {
     "test:docker": "docker run --rm -v %cd%:/app -w /app mcr.microsoft.com/playwright:v1.61.0-jammy npx playwright test",
-    "test:ui": "docker run --rm -it -v %cd%:/app -w /app mcr.microsoft.com/playwright:v1.61.0-jammy npx playwright test --ui"
+    "test:ui": "npx playwright test --ui",
+    "test": "npx playwright test",
+    "test:chromium": "npx playwright test --project=chromium",
+    "test:report": "npx playwright test && npx playwright show-report"
   },
   "keywords": [],
   "author": "",
