@@ -92,7 +92,10 @@ Task Scheduler rather than relying on an open VS Code terminal.
 
 If the demo account credentials change, set `TOOLSHOP_TEST_EMAIL` and
 `TOOLSHOP_TEST_PASSWORD` in the local environment before running authenticated
-tests. Do not commit credentials.
+tests. The four supplied public demo-account email/password pairs are listed in
+`tests/toolshop/demo-accounts.ts` and are tracked in this repository. Do not add
+private or production credentials to that file. Authenticated tests continue
+to use customer2 by default unless the environment variables override it.
 
 ## Restarting after shutdown
 

@@ -1,12 +1,14 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { demoAccounts } from './toolshop/demo-accounts';
 
 export const customerAuthStateFile = path.resolve(__dirname, '../.auth/customer02.json');
 
 export async function loginAsCustomer02(page: Page, context: BrowserContext) {
-  const email = process.env.TOOLSHOP_TEST_EMAIL ?? 'customer2@practicesoftwaretesting.com';
-  const password = process.env.TOOLSHOP_TEST_PASSWORD ?? 'welcome01';
+  const defaultCredentials = demoAccounts.customer2;
+  const email = process.env.TOOLSHOP_TEST_EMAIL ?? defaultCredentials.email;
+  const password = process.env.TOOLSHOP_TEST_PASSWORD ?? defaultCredentials.password;
 
   await page.goto('/auth/login');
   await page.getByTestId('email').fill(email);
