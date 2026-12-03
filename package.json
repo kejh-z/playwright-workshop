@@ -9,7 +9,15 @@
     "test:ui": "npx playwright test --ui",
     "test": "npx playwright test",
     "test:chromium": "npx playwright test --project=chromium",
-    "test:report": "npx playwright test && npx playwright show-report"
+    "test:report": "npx playwright test && npx playwright show-report",
+    "test:toolshop": "npx playwright test --project=toolshop-smoke --project=toolshop-catalog --project=toolshop-product --project=toolshop-account",
+    "test:toolshop:smoke": "npx playwright test --project=toolshop-smoke",
+    "test:toolshop:catalog": "npx playwright test --project=toolshop-catalog",
+    "test:toolshop:product": "npx playwright test --project=toolshop-product",
+    "test:toolshop:account": "npx playwright test --project=toolshop-account",
+    "regression:run": "node scripts/regression-runner.cjs --once",
+    "regression:watch": "node scripts/regression-runner.cjs",
+    "regression:dashboard": "node scripts/dashboard-server.cjs"
   },
   "keywords": [],
   "author": "",

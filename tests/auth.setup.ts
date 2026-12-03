@@ -1,19 +1,23 @@
-import {test as setup, expect} from '@playwright/test';
+import { test as setup, expect } from '@playwright/test';
+import fs from 'node:fs';
+import { customerAuthStateFile, loginAsCustomer02 } from './auth.helpers';
 
-setup ("Create customer 01 auth", async ({page, context}) => {
-    const email = "customer@practicesoftwaretesting.com"
-    const password = "welcome01"
-    const customerAuth01File = ".auth/customer01.json";
-
-    await page.goto("https://practicesoftwaretesting.com/auth/login");
-
-    //fill email
-await page.getByTestId("email").fill(email);
-    //fill passwd
-await page.getByTestId("password").fill(password);
-    //click submit
-    await page.getByTestId("login-submit").click();
-
-    await expect(page.getByTestId("nav-menu")).toContainText("Jane Doe")
-    await context.storageState({path: customerAuth01File});
+setup('Authenticate existing customer 02', async ({ browser, page }) => {
+  if (fs.existsSync(customerAuthStateFile)) {
+    const savedContext = await browser.newContext({
+      baseURL: 'https://practicesoftwaretesting.com',
+      storageState: customerAuthStateFile,
     });
+    try {
+      const savedPage = await savedContext.newPage();
+      await savedPage.goto('/account');
+      if (await savedPage.getByRole('heading', { name: 'My account', exact: true }).isVisible()) {
+        return;
+      }
+    } finally {
+      await savedContext.close();
+    }
+  }
+
+  await loginAsCustomer02(page, page.context());
+});
