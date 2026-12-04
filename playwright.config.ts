@@ -55,14 +55,61 @@ export default defineConfig({
       },
     },
     {
+      name: 'toolshop-cart',
+      testMatch: '**/toolshop/cart/cart.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
       name: 'toolshop-account',
       testMatch: '**/toolshop/authenticated/account.spec.ts',
       workers: 1,
       use: {
         ...devices['Desktop Chrome'],
-        storageState: '.auth/customer02.json',
+        storageState: { cookies: [], origins: [] },
       },
-      dependencies: ['setup'],
+    },
+    {
+      name: 'toolshop-registration',
+      testMatch: '**/toolshop/registration/registration.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
+      name: 'toolshop-purchase',
+      testMatch: '**/toolshop/checkout/checkout.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
+      name: 'toolshop-contact',
+      testMatch: '**/toolshop/contact/contact.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
+      name: 'toolshop-navigation',
+      testMatch: '**/toolshop/navigation/navigation.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
+    },
+    {
+      name: 'toolshop-api',
+      testMatch: '**/toolshop/api/api.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: { cookies: [], origins: [] },
+      },
     },
   ],
 });

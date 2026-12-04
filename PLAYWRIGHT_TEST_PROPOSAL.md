@@ -1,153 +1,105 @@
-# Playwright Toolshop Regression Plan
+# Playwright Toolshop Regression Suites
 
-## Scope and organization
+The Toolshop tests cover the public demo at `https://practicesoftwaretesting.com/`.
+They live under `tests/toolshop/`; the pre-existing workshop tests remain under
+`tests/original_tests/`.
 
-The Toolshop tests target `https://practicesoftwaretesting.com/` and live under
-`tests/toolshop/`, separate from the pre-existing workshop tests. The original
-`test` and `test:chromium` commands still include the existing suite; new
-Toolshop-only commands run the corresponding projects.
+## Suites
 
-The authenticated project uses the existing setup in `tests/auth.setup.ts` to
-reuse `.auth/customer02.json` when it still authenticates, or refresh it through
-the existing setup login when absent/expired. Guest projects explicitly use an
-empty browser storage state. Account tests also check authentication before
-each test so a single test started from Playwright UI can recover a missing or
-expired session. They run sequentially to avoid concurrent demo-account logins.
-The saved state remains local and ignored by Git.
-
-## Implemented Toolshop suites
-
-| Playwright project | Test file | Coverage |
+| Project | Test file | Coverage |
 | --- | --- | --- |
-| `toolshop-smoke` | `tests/toolshop/public/smoke.spec.ts` | Guest homepage loads with the expected title, heading, and nine product cards; the login page displays its email/password fields and submit button. |
-| `toolshop-catalog` | `tests/toolshop/public/catalog.spec.ts` | Product search and reset, zero-result search, Hammer category filtering, and page navigation. |
-| `toolshop-product` | `tests/toolshop/public/product.spec.ts` | Thor Hammer detail route, manufacturer, price, specifications, default quantity, and visibility of cart/favorites/compare controls. |
-| `toolshop-account` | `tests/toolshop/authenticated/account.spec.ts` | Signed-in account navigation and access to Favorites, Invoices, and Messages; Favorites accepts either products or the empty state. |
+| `toolshop-smoke` | `tests/toolshop/public/smoke.spec.ts` | Homepage, product listing, and sign-in form. |
+| `toolshop-registration` | `tests/toolshop/registration/registration.spec.ts` | 12 registration scenarios, including unique synthetic users, sign-in, required fields, date/password validation, duplicate email, strength meter, and address lookup. |
+| `toolshop-account` | `tests/toolshop/authenticated/account.spec.ts` | Sign-in, lockout, password reset, logout, signed-out routing, profile persistence, favorites, invoices, and messages. |
+| `toolshop-catalog` | `tests/toolshop/public/catalog.spec.ts` | 19 search, category/brand/eco filters, price range, sorting, and pagination scenarios. |
+| `toolshop-product` | `tests/toolshop/public/product.spec.ts` | 9 product detail, quantity, stock, favorites, compare, and related-product scenarios. |
+| `toolshop-cart` | `tests/toolshop/cart/cart.spec.ts` | 6 cart badge, quantity, total, removal, empty-state, and reload scenarios. |
+| `toolshop-purchase` | `tests/toolshop/checkout/checkout.spec.ts` | 10 signed-in/guest checkout, payment method, address, and card-validation scenarios. |
+| `toolshop-contact` | `tests/toolshop/contact/contact.spec.ts` | 6 contact form, validation, attachment type, and attachment size scenarios. |
+| `toolshop-navigation` | `tests/toolshop/navigation/navigation.spec.ts` | Main links, category links, seven languages, and unexpected console errors. |
+| `toolshop-api` | `tests/toolshop/api/api.spec.ts` | 5 product search/filter, login token, cart, and authenticated invoice scenarios. |
 
-### Test cases in detail
+The recommendation lists 88 cases. The account suite retains the existing
+Messages check, and the two smoke tests are also included, for 91 total
+Toolshop test cases.
 
-**Smoke / public entry points**
-
-- **Homepage and product listing:** opens the site as a guest, checks the exact page title and main heading, and verifies that nine product cards are displayed.
-- **Login form:** opens `/auth/login` and checks that the Login heading, email and password fields, and Login button are visible. This checks form availability; it does not submit credentials.
-
-**Catalog**
-
-- **Matching search and reset:** searches for “Thor Hammer,” verifies exactly one matching card and its heading, then clears the search and verifies that all nine cards return.
-- **No matching results:** searches for a deliberately nonexistent product name and verifies that no product cards are shown.
-- **Category filter:** selects the Hammer checkbox and verifies that Thor Hammer appears and the filtered listing is not empty.
-- **Pagination:** records the first product on the initial page, selects page 2, and verifies that the first displayed product changes.
-
-**Product detail**
-
-- **Product information and controls:** searches for and opens Thor Hammer, verifies the product URL, name, manufacturer, price, Specifications section, weight row, and default quantity of 1. It also checks that Add to cart, Add to favourites, and Compare controls are visible. The test does not activate those controls, so it does not alter cart or favorites data.
-
-**Authenticated account**
-
-- **Account overview:** checks that the signed-in “My account” page exposes Favorites, Profile, Invoices, and Messages navigation links.
-- **Favorites page:** opens `/account/favorites`, checks its heading, then waits for either favorite-product headings or the “There are no favorites yet” empty state. This allows for the demo account's variable favorite data.
-- **Invoices page:** opens `/account/invoices` and checks that the Invoices heading is displayed; it does not assert that invoices exist.
-- **Messages page:** opens `/account/messages` and checks that the Messages heading is displayed; it does not assume a particular message count or content.
-
-The account project uses the existing customer2 demo account. Its setup reuses
-the saved browser session when it is still valid, otherwise it signs in and
-saves a fresh session locally. Each account test also checks authentication
-before proceeding, which supports running an individual test from Playwright
-UI when the saved session has expired.
-
-The shared `baseURL` is now valid. The existing tests for playwright.dev and the
-James Motorcycles site remain outside the Toolshop-specific projects.
-
-## Running regression groups
+## Running tests
 
 ```powershell
-# All existing and Toolshop tests
+# All Toolshop suites, including the data-changing scenarios
+npm run test:toolshop
+
+# Existing workshop tests plus all Toolshop suites
 npm test
 
-# All Toolshop groups or a smaller group
-npm run test:toolshop
+# Individual suites
 npm run test:toolshop:smoke
+npm run test:toolshop:registration
+npm run test:toolshop:account
 npm run test:toolshop:catalog
 npm run test:toolshop:product
-npm run test:toolshop:account
+npm run test:toolshop:cart
+npm run test:toolshop:purchase
+npm run test:toolshop:contact
+npm run test:toolshop:navigation
+npm run test:toolshop:api
 ```
 
-## Periodic runs
-
-`scripts/regression-runner.cjs` runs the selected Toolshop projects immediately
-and then repeats them sequentially. The default interval is 60 minutes; set an
-interval in whole minutes or use `REGRESSION_INTERVAL_MINUTES`:
+The regression dashboard has a button for each suite and a “Run all Toolshop
+suites” button. The periodic runner defaults to all suites:
 
 ```powershell
 npm run regression:run
 npm run regression:watch -- --interval-minutes=30
 npm run regression:watch -- --interval-minutes=30 --suites=smoke,catalog
-$env:REGRESSION_INTERVAL_MINUTES = "15"; npm run regression:watch
+npm run regression:dashboard
 ```
 
-The watcher does not overlap runs and can be stopped with Ctrl+C. It records
-failed runs and continues the schedule; keep the terminal/process running.
-For unattended runs after sign-in or restart, schedule the command with Windows
-Task Scheduler rather than relying on an open VS Code terminal.
+Start the dashboard server in a separate terminal and open
+`http://127.0.0.1:4173`. Runs are recorded locally under `reports/`.
 
-Set `TOOLSHOP_TEST_EMAIL` and `TOOLSHOP_TEST_PASSWORD` in the ignored local
-`.env` file before running authenticated tests. Credentials are not stored in
-tracked source files.
+## Test data and credentials
 
-## Restarting after shutdown
+The tests use made-up names, unique `@example.com` addresses, synthetic phone
+numbers, and the demo site's US postal lookup data. Registration, account,
+contact, checkout, and invoice scenarios can create persistent demo accounts,
+messages, or orders. Both “Run all” and the default periodic runner include
+these tests as requested, so repeated runs can add demo records.
 
-The test files and report history remain in the project, but shutting down the
-PC stops the watcher and dashboard server. After restarting Windows and opening
-the project in VS Code, start periodic tests again from the integrated terminal:
+Scenarios that reuse the shared demo account or authenticate the API require
+`TOOLSHOP_TEST_EMAIL` and `TOOLSHOP_TEST_PASSWORD` in the ignored local `.env`
+file. No personal credentials are stored in the tests. The account project
+starts with empty browser storage; tests that need the shared account log in
+explicitly. The cart tests delete their temporary carts after each test.
 
-```powershell
-npm run regression:watch -- --interval-minutes=30
-```
+## Notes
 
-Change `30` to the desired interval. The watcher runs once immediately, then
-repeats at that interval; it does not catch up runs missed while the PC was off.
-To use dashboard buttons, start a second terminal with
-`npm run regression:dashboard`, then open `http://127.0.0.1:4173`. Keep each
-terminal running while you use its service. For automatic startup without
-manually opening VS Code, configure Windows Task Scheduler to launch the watcher
-at sign-in or startup.
-
-## Results dashboard and storage
-
-Each run saves Playwright JSON and HTML output under `reports/runs/`. The runner
-also maintains `reports/history.json`, a spreadsheet-friendly
-`reports/history.csv`, and a self-contained accessible table at
-`reports/dashboard.html`. Open the dashboard in a browser to see run status and
-links to detailed reports. Dashboard timestamps use Central European local time
-(CET/CEST); CSV and JSON timestamps remain UTC. To run suites from dashboard
-buttons, start `npm run regression:dashboard` and open
-`http://127.0.0.1:4173`; keep the local server running. Opening the HTML file
-directly still lets you review results, but browser security disables its run
-buttons in `file://` mode. Generated reports are local and ignored by Git;
-review them before sharing because they may contain page data or traces. No
-hosted service or added dependency is required.
-
-## Exploratory observation and limits
-
-During the authenticated review, `/account/profile` emitted a 403, an uncaught
-`TypeError` reading `totp_enabled`, and an empty-input QR-code warning. The
-current account suite avoids editing profile/TOTP settings until this is
-investigated. Favorites differed between exploratory visits (empty once,
-populated later), so the test accepts either valid state. Messages appeared
-empty during review; the regression check does not assume that stays true.
-Invoices displayed a heading but no visible empty-state message.
-
-The tests do not place orders, change profile data, send contact messages, or
-toggle favorites on the shared demo account. Cart/checkout and successful
-contact submissions should be added only with isolated test data and a cleanup
-strategy. Generated reports remain local and should not be published
-automatically.
-
-## Latest validation
-
-The Jane account login returned 401/“Invalid email or password,” so the
-authenticated Toolshop suite now uses the existing Jack Howe account from
-`tests/login.spec.ts` and stores its session separately in
-`.auth/customer02.json`. The account suite passed 5/5, and the complete
-Toolshop suite passed 12/12. The periodic runner also recorded a full 12/12
-pass in the dashboard. The history retains earlier failed attempts for context.
+- Guest projects start with empty browser storage. The authenticated account
+  project runs sequentially and starts signed out.
+- Payment tests use the demo payment options and synthetic test values only.
+- A single-item cart and reload now pass after waiting for the cart API response.
+  The live demo rejects multiple Thor Hammers with HTTP 400, so multi-quantity
+  cart checks use Pliers, which accepts repeated additions. Changing quantity
+  updates the line price but not the cart total.
+- Favorite persistence and signed-out `/account` routing pass when their
+  assertions wait for the UI state. The demo does not lock accounts after
+  repeated failed logins.
+- Contact submission without an attachment succeeds. A non-empty text
+  attachment was rejected with “File should be empty.”
+- The password-strength meter remains at 0% even with a long password meeting
+  all displayed rules.
+- Checkout exposes Bank Transfer, Cash on Delivery, Credit Card, Buy Now Pay
+  Later, and Gift Card. Targeted signed-in Cash on Delivery and guest Buy Now
+  Pay Later flows passed; the confirmation includes the invoice number as text,
+  not as a separate `#invoice-number` element.
+- The latest recorded full run reported 69 passed and 22 failed. Its saved UI
+  snapshots showed Thor Hammer out of stock, which blocked cart, checkout, and
+  quantity-control tests; the API currently reports it in stock, so live demo
+  inventory can vary between runs. A focused rerun of product quantity and
+  catalog filter tests passed 4/4. The cart suite passed 5/6; the remaining
+  failure is a demo behavior where changing quantity updates the line price
+  but leaves the cart total unchanged.
+- Registration and guest-checkout tests generate unique synthetic customer
+  data on each run. Successful registrations and orders may persist, however,
+  and repeated purchases can affect shared demo inventory. The full suite has
+  not been rerun since the 69/91 result.

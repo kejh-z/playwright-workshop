@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { getTestCredentials } from './auth.helpers';
+import { getTestCredentials } from '../auth.helpers';
 
 test('test', async ({ page }) => {
   const { email, password } = getTestCredentials();

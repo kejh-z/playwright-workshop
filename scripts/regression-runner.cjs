@@ -25,15 +25,22 @@ const suites = new Map([
   ['smoke', 'toolshop-smoke'],
   ['catalog', 'toolshop-catalog'],
   ['product', 'toolshop-product'],
+  ['cart', 'toolshop-cart'],
   ['account', 'toolshop-account'],
+  ['registration', 'toolshop-registration'],
+  ['purchase', 'toolshop-purchase'],
+  ['contact', 'toolshop-contact'],
+  ['navigation', 'toolshop-navigation'],
+  ['api', 'toolshop-api'],
 ]);
+const routineSuites = [...suites.keys()];
 
 function parseArguments(args) {
   let intervalMinutes = intervalFromEnvironment === undefined
     ? 60
     : Number(intervalFromEnvironment);
   let runOnce = false;
-  let selectedSuites = [...suites.keys()];
+  let selectedSuites = [...routineSuites];
 
   for (let index = 0; index < args.length; index += 1) {
     const [option, inlineValue] = args[index].split('=', 2);
@@ -175,6 +182,7 @@ function writeHistory(history) {
     .status.failed, .status.report-error { color: #dc3545; }
     .run-controls { border: 1px solid #8886; border-radius: .5rem; margin: 1.5rem 0; padding: 1rem; }
     .suite-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .persistent-data-note { margin: 1rem 0; }
     button { cursor: pointer; font: inherit; padding: .5rem .75rem; }
     button:disabled { cursor: wait; opacity: .65; }
     #run-status { min-height: 1.5em; }
@@ -191,8 +199,17 @@ function writeHistory(history) {
         <button type="button" data-suites="smoke">Run smoke</button>
         <button type="button" data-suites="catalog">Run catalog</button>
         <button type="button" data-suites="product">Run product</button>
+        <button type="button" data-suites="cart">Run cart</button>
         <button type="button" data-suites="account">Run account</button>
-        <button type="button" data-suites="smoke,catalog,product,account">Run all Toolshop suites</button>
+        <button type="button" data-suites="contact">Run contact</button>
+        <button type="button" data-suites="navigation">Run navigation</button>
+        <button type="button" data-suites="api">Run API</button>
+        <button type="button" data-suites="${[...suites.keys()].join(',')}">Run all Toolshop suites</button>
+      </div>
+      <p class="persistent-data-note">Account, registration, contact, purchase, and API tests may create persistent demo records. They are included in “Run all” and periodic runs.</p>
+      <div class="suite-buttons persistent-data-buttons">
+        <button type="button" data-suites="registration">Run registration (creates accounts)</button>
+        <button type="button" data-suites="purchase">Run purchase (creates orders)</button>
       </div>
       <p id="run-status" role="status" aria-live="polite"></p>
     </section>
