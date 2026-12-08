@@ -1,0 +1,23 @@
+services:
+  dashboard:
+    image: playwright-workshop:dashboard
+    build:
+      context: .
+    container_name: playwright-workshop-dashboard
+    command: ["node", "scripts/dashboard-server.cjs"]
+    env_file:
+      - .env
+    environment:
+      REGRESSION_DASHBOARD_PORT: "4174"
+      REGRESSION_DASHBOARD_HOST: localhost
+      REGRESSION_DASHBOARD_BIND_HOST: 0.0.0.0
+      REGRESSION_DASHBOARD_TITLE: "# Playwright (Docker) regression test history"
+    ports:
+      - "127.0.0.1:4174:4174"
+    volumes:
+      - docker_dashboard_reports:/app/reports
+    init: true
+
+volumes:
+  docker_dashboard_reports:
+    name: playwright-workshop-dashboard-reports

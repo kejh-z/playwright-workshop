@@ -9,7 +9,8 @@ const root = path.resolve(__dirname, '..');
 const reportsDirectory = path.join(root, 'reports');
 const runsDirectory = path.join(reportsDirectory, 'runs');
 const runnerPath = path.join(__dirname, 'regression-runner.cjs');
-const hostname = '127.0.0.1';
+const hostname = process.env.REGRESSION_DASHBOARD_HOST ?? '127.0.0.1';
+const bindHost = process.env.REGRESSION_DASHBOARD_BIND_HOST ?? hostname;
 const configuredPort = Number(process.env.REGRESSION_DASHBOARD_PORT ?? 4173);
 const expectedHost = `${hostname}:${configuredPort}`;
 const origin = `http://${expectedHost}`;
@@ -277,7 +278,7 @@ const server = http.createServer(async (request, response) => {
   sendJson(response, 404, { error: 'Not found.' });
 });
 
-server.listen(configuredPort, hostname, () => {
+server.listen(configuredPort, bindHost, () => {
   console.log(`Playwright dashboard: ${origin}`);
   console.log('Keep this terminal open while using the run buttons. Press Ctrl+C to stop.');
 });

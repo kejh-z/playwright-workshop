@@ -9,6 +9,7 @@ const historyFile = path.join(reportsDirectory, 'history.json');
 const csvFile = path.join(reportsDirectory, 'history.csv');
 const dashboardFile = path.join(reportsDirectory, 'dashboard.html');
 const intervalFromEnvironment = process.env.REGRESSION_INTERVAL_MINUTES;
+const dashboardTitle = process.env.REGRESSION_DASHBOARD_TITLE ?? '# Playwright regression test history';
 const dashboardTimeFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Berlin',
   year: 'numeric',
@@ -168,7 +169,7 @@ function writeHistory(history) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Playwright Regression History</title>
+  <title>${htmlEscape(dashboardTitle)}</title>
   <style>
     :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
     body { margin: 0 auto; max-width: 1200px; padding: 2rem; }
@@ -191,7 +192,7 @@ function writeHistory(history) {
 </head>
 <body>
   <main>
-    <h1>Playwright regression history</h1>
+    <h1>${htmlEscape(dashboardTitle)}</h1>
     <p>Run data is stored locally. Detailed Playwright HTML reports are archived per run.</p>
     <section class="run-controls" aria-labelledby="run-tests-heading">
       <h2 id="run-tests-heading">Run tests</h2>

@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+.auth
+.auth/
+playwright/.auth/
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+reports/

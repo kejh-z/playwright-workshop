@@ -58,6 +58,14 @@ npm run regression:dashboard
 Start the dashboard server in a separate terminal and open
 `http://127.0.0.1:4173`. Runs are recorded locally under `reports/`.
 
+The Docker dashboard runs independently on `http://localhost:4174`. Start it
+with `npm run regression:docker:dashboard` and stop it with
+`npm run regression:docker:dashboard:stop`. It runs tests inside Docker and
+stores its history and archived HTML reports in the persistent
+`playwright-workshop-dashboard-reports` volume. Its run buttons are manual;
+periodic runs are not enabled. The Docker and host dashboards keep separate
+histories.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone
