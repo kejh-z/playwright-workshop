@@ -97,6 +97,15 @@ jobs:
           GITHUB_SERVER_URL: ${{ github.server_url }}
         run: node scripts/generate-actions-dashboard.cjs
 
+      - name: Retain sanitized failure diagnostics
+        if: always() && steps.dashboard.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: regression-diagnostics
+          path: reports/ci-diagnostics.json
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Configure GitHub Pages
         id: configure-pages
         if: always() && steps.dashboard.outcome == 'success'

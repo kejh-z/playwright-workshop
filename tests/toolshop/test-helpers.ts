@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { assertLoginSucceeded, loginCustomer } from '../auth.helpers';
 
 export const apiBaseUrl = process.env.TOOLSHOP_API_BASE_URL ?? 'https://api.practicesoftwaretesting.com';
 
@@ -58,14 +59,11 @@ export async function registerTestCustomer(page: Page, customer: TestCustomer) {
   await fillRegistrationForm(page, customer);
   await page.getByTestId('register-submit').click();
   await expect(page).toHaveURL(/\/auth\/login$/);
+  await expect(page.getByTestId('email')).toBeVisible();
 }
 
 export async function loginTestCustomer(page: Page, customer: Pick<TestCustomer, 'email' | 'password'>) {
-  await page.goto('/auth/login');
-  await page.getByTestId('email').fill(customer.email);
-  await page.getByTestId('password').fill(customer.password);
-  await page.getByTestId('login-submit').click();
-  await expect(page.getByRole('heading', { name: 'My account', exact: true })).toBeVisible();
+  await loginCustomer(page, customer);
 }
 
 export async function openProduct(page: Page, productName: string) {
@@ -90,8 +88,13 @@ export async function addProductToCart(page: Page, productName = 'Thor Hammer', 
   await page.getByRole('button', { name: 'Add to cart' }).click();
   const response = await addToCartResponse;
   if (!response.ok()) {
-    throw new Error(`Adding a product to the cart returned HTTP ${response.status()}: ${await response.text()}`);
+    throw new Error(`Adding a product to the cart returned HTTP ${response.status()}.`);
   }
+  const cartId = new URL(response.url()).pathname.split('/').at(-1);
+  await expect.poll(
+    () => page.evaluate(() => sessionStorage.getItem('cart_id')),
+    { message: 'The cart ID should be saved before navigating away from the product.' },
+  ).toBe(cartId);
   await expect(cartQuantity).toBeVisible();
 }
 
@@ -170,7 +173,7 @@ export async function createInvoiceViaApi(
   credentials: Pick<TestCustomer, 'email' | 'password'>,
 ) {
   const loginResponse = await request.post(`${apiBaseUrl}/users/login`, { data: credentials });
-  expect(loginResponse.ok(), 'API login should return an access token').toBeTruthy();
+  await assertLoginSucceeded(loginResponse);
   const { access_token: accessToken } = await loginResponse.json() as { access_token: string };
   expect(accessToken).toBeTruthy();
 

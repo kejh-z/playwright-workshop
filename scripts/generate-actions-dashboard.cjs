@@ -33,6 +33,9 @@ function validateRun(run) {
       throw new Error(`The latest history entry has an invalid ${count} count.`);
     }
   }
+  if (run.flaky !== undefined && (!Number.isInteger(run.flaky) || run.flaky < 0 || run.flaky > run.passed)) {
+    throw new Error('The latest history entry has an invalid flaky count.');
+  }
   if (Number.isNaN(Date.parse(run.startedAt)) || Number.isNaN(Date.parse(run.endedAt))) {
     throw new Error('The latest history entry contains an invalid timestamp.');
   }
@@ -61,6 +64,7 @@ function renderDashboard(run, runUrl) {
 
   const statusLabel = run.status.replaceAll('-', ' ');
   const suiteList = run.suites.map(htmlEscape).join(', ');
+  const flaky = run.flaky ?? 0;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -88,7 +92,8 @@ function renderDashboard(run, runUrl) {
     <p class="status ${htmlEscape(run.status)}">${htmlEscape(statusLabel)}</p>
     <dl>
       <div><dt>Total</dt><dd>${run.total}</dd></div>
-      <div><dt>Passed</dt><dd>${run.passed}</dd></div>
+      <div><dt>Passed without retries</dt><dd>${run.passed - flaky}</dd></div>
+      <div><dt>Flaky (passed on retry)</dt><dd>${flaky}</dd></div>
       <div><dt>Failed</dt><dd>${run.failed}</dd></div>
       <div><dt>Skipped</dt><dd>${run.skipped}</dd></div>
     </dl>
@@ -101,6 +106,56 @@ function renderDashboard(run, runUrl) {
 </body>
 </html>
 `;
+}
+
+function buildDiagnostics(report) {
+  const tests = [];
+  function visit(suite) {
+    for (const spec of suite.specs ?? []) {
+      for (const test of spec.tests ?? []) {
+        if (!['unexpected', 'flaky'].includes(test.status)) continue;
+        const file = spec.file.split(/[\\/]/).at(-1);
+        if (!/^[a-z0-9-]+\.spec\.ts$/.test(file)
+          || !/^toolshop-[a-z]+$/.test(test.projectName)
+          || !Number.isInteger(spec.line) || spec.line < 1) {
+          throw new Error('Unexpected test location in the diagnostic report.');
+        }
+        tests.push({
+          project: test.projectName,
+          file,
+          line: spec.line,
+          outcome: test.status,
+          attempts: test.results.map(result => {
+            const messages = (result.errors ?? []).map(error => error.message ?? '').join('\n');
+            const httpStatus = messages.match(/Login rejected \(HTTP (\d{3})\)/)?.[1];
+            const failureKind = /Login rejected .*account locked/.test(messages) ? 'account-locked'
+              : /Login rejected/.test(messages) ? 'login-rejected'
+                : /login form should be ready/i.test(messages) ? 'login-form-unavailable'
+                  : /strong password should eventually fill/.test(messages) ? 'password-strength-mismatch'
+                    : /File should be empty/.test(messages) ? 'attachment-rejected'
+                      : result.status === 'timedOut' ? 'timeout'
+                        : messages ? 'assertion-or-application-error' : null;
+            if (!['passed', 'failed', 'timedOut', 'skipped', 'interrupted'].includes(result.status)
+              || !Number.isInteger(result.retry) || result.retry < 0
+              || !Number.isFinite(result.duration) || result.duration < 0) {
+              throw new Error('Unexpected test attempt in the diagnostic report.');
+            }
+            return {
+              retry: result.retry,
+              status: result.status,
+              durationMs: result.duration,
+              failureKind,
+              ...(httpStatus ? { httpStatus: Number(httpStatus) } : {}),
+            };
+          }),
+        });
+      }
+    }
+    for (const child of suite.suites ?? []) visit(child);
+  }
+  if (!Array.isArray(report.suites)) throw new Error('The Playwright report must contain suites.');
+  for (const suite of report.suites) visit(suite);
+  return { schemaVersion: 1, reportAvailable: true, tests };
 }
 
 function createRunUrl(environment) {
@@ -121,8 +176,23 @@ function main() {
     throw new Error(`${historyFile} must contain at least one completed run.`);
   }
 
+  const run = history.at(-1);
+  const runUrl = createRunUrl(process.env);
+  const html = renderDashboard(run, runUrl);
+  if (!/^[a-zA-Z0-9-]+$/.test(run.runId)) throw new Error('Invalid run ID in history.');
+  const resultsFile = path.join(root, 'reports', 'runs', run.runId, 'results.json');
+  let diagnostics;
+  if (fs.existsSync(resultsFile)) {
+    diagnostics = buildDiagnostics(JSON.parse(fs.readFileSync(resultsFile, 'utf8')));
+  } else if (run.status === 'report-error') {
+    console.error('The Playwright JSON report is missing; publishing an explicit report-error summary without attempt diagnostics.');
+    diagnostics = { schemaVersion: 1, reportAvailable: false, tests: [] };
+  } else {
+    throw new Error(`Cannot generate diagnostics: the Playwright JSON report is missing at ${resultsFile}.`);
+  }
+  fs.writeFileSync(path.join(root, 'reports', 'ci-diagnostics.json'), `${JSON.stringify(diagnostics, null, 2)}\n`);
   fs.mkdirSync(outputDirectory, { recursive: true });
-  fs.writeFileSync(outputFile, renderDashboard(history.at(-1), createRunUrl(process.env)));
+  fs.writeFileSync(outputFile, html);
   console.log(`Read-only dashboard generated at ${outputFile}`);
 }
 
@@ -135,4 +205,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { renderDashboard };
+module.exports = { buildDiagnostics, renderDashboard };

@@ -85,6 +85,20 @@ so the schedule targets the 07:00/19:00 local hour rather than guaranteeing the
 exact start minute. The full suites may create demo accounts and orders twice
 daily; repeated runs can add records or affect shared demo inventory.
 
+The Actions dashboard separates passes without retries from flaky passes.
+Local history keeps its existing aggregate passed count and also records a
+`flaky` count for new runs. The `regression-diagnostics` Actions artifact is
+retained for 14 days and contains only failing/flaky test file locations,
+project names, attempt outcomes, durations, fixed failure categories, and login
+HTTP status codes. It deliberately excludes raw error messages, response
+bodies, test titles, screenshots, traces, and credentials. Artifacts in this
+public repository must not be treated as private.
+
+Failure screenshots and first-retry traces are generated with the detailed
+local reports but are not uploaded or published. Inspect those locally if
+deeper investigation is needed. CI-only issues may require a sanitized,
+targeted reproduction; raw traces can contain credentials and page data.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone
@@ -98,6 +112,9 @@ Scenarios that reuse the shared demo account or authenticate the API require
 file. No personal credentials are stored in the tests. The account project
 starts with empty browser storage; tests that need the shared account log in
 explicitly. The cart tests delete their temporary carts after each test.
+Wrong-password, lockout, logout, and messages checks use isolated synthetic
+accounts so they do not depend on, or deliberately submit wrong passwords for,
+the shared demo account. These accounts can persist on the demo site.
 
 ## Notes
 
@@ -109,8 +126,11 @@ explicitly. The cart tests delete their temporary carts after each test.
   cart checks use Pliers, which accepts repeated additions. Changing quantity
   updates the line price but not the cart total.
 - Favorite persistence and signed-out `/account` routing pass when their
-  assertions wait for the UI state. The demo does not lock accounts after
-  repeated failed logins.
+  assertions wait for the UI state. In a focused December 10 check, the shared
+  demo account rejected login with HTTP 423 (account locked), while a newly
+  created account still returned "Invalid email or password" after three
+  completed wrong-password requests. The lockout expectation remains a failing
+  check; no blanket skip or expected-failure marker has been added.
 - Contact submission without an attachment succeeds. A non-empty text
   attachment was rejected with “File should be empty.”
 - The password-strength meter remains at 0% even with a long password meeting
@@ -119,7 +139,7 @@ explicitly. The cart tests delete their temporary carts after each test.
   Later, and Gift Card. Targeted signed-in Cash on Delivery and guest Buy Now
   Pay Later flows passed; the confirmation includes the invoice number as text,
   not as a separate `#invoice-number` element.
-- The latest recorded full run reported 69 passed and 22 failed. Its saved UI
+- An earlier local full run reported 69 passed and 22 failed. Its saved UI
   snapshots showed Thor Hammer out of stock, which blocked cart, checkout, and
   quantity-control tests; the API currently reports it in stock, so live demo
   inventory can vary between runs. A focused rerun of product quantity and
@@ -129,4 +149,12 @@ explicitly. The cart tests delete their temporary carts after each test.
 - Registration and guest-checkout tests generate unique synthetic customer
   data on each run. Successful registrations and orders may persist, however,
   and repeated purchases can affect shared demo inventory. The full suite has
-  not been rerun since the 69/91 result.
+  not been rerun locally since the 69/91 result.
+- The first completed Actions run reported 53 passed, 1 flaky, and 37 failed.
+  Focused local checks passed cart quantity/reload, registration/sign-in with
+  a new account, comparison, and all seven navigation languages. The combined
+  cart/navigation check passed 15/16; changing cart quantity still left the
+  total at $11.14 instead of $22.28. Shared-account UI/API
+  login returned HTTP 423; password strength still stayed at 0% after waiting.
+  These local results do not prove the CI-only symptoms are resolved; use the
+  sanitized diagnostics from the next Actions run for comparison.

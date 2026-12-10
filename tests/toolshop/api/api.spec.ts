@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getTestCredentials } from '../../auth.helpers';
+import { assertLoginSucceeded, getTestCredentials } from '../../auth.helpers';
 import { apiBaseUrl, createInvoiceViaApi } from '../test-helpers';
 
 interface Product {
@@ -47,7 +47,7 @@ test('product API category and brand filters return matching products', async ({
 
 test('POST /users/login returns an access token', async ({ request }) => {
   const response = await request.post(`${apiBaseUrl}/users/login`, { data: getTestCredentials() });
-  expect(response.ok()).toBeTruthy();
+  await assertLoginSucceeded(response);
 
   const payload = await response.json() as { access_token?: string };
   expect(payload.access_token).toBeTruthy();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getTestCredentials, loginAsCustomer02 } from '../../auth.helpers';
+import { loginAsCustomer02 } from '../../auth.helpers';
 import {
   createInvoiceViaApi,
   createTestCustomer,
@@ -15,9 +15,9 @@ test('valid sign-in lands on My Account', async ({ page, context }) => {
 });
 
 test('wrong password shows an authentication error', async ({ page }) => {
-  const { email } = getTestCredentials();
-  await page.goto('/auth/login');
-  await page.getByTestId('email').fill(email);
+  const customer = createTestCustomer('wrong-password');
+  await registerTestCustomer(page, customer);
+  await page.getByTestId('email').fill(customer.email);
   await page.getByTestId('password').fill('Wrong-password-123!');
   await page.getByTestId('login-submit').click();
 
@@ -49,7 +49,11 @@ test('an account locks after repeated failed sign-in attempts', async ({ page })
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     await page.getByTestId('email').fill(customer.email);
     await page.getByTestId('password').fill(`Wrong-password-${attempt}!`);
-    await page.getByTestId('login-submit').click();
+    await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/users/login'
+        && response.request().method() === 'POST'),
+      page.getByTestId('login-submit').click(),
+    ]);
   }
 
   await expect(page.getByTestId('login-error')).toContainText(/locked|too many failed attempts/i);
@@ -63,8 +67,10 @@ test('forgot password submission shows a confirmation', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText(/email|sent|reset|instructions/i);
 });
 
-test('logout returns the customer to the signed-out state', async ({ page, context }) => {
-  await loginAsCustomer02(page, context);
+test('logout returns the customer to the signed-out state', async ({ page }) => {
+  const customer = createTestCustomer('logout');
+  await registerTestCustomer(page, customer);
+  await loginTestCustomer(page, customer);
   await page.getByTestId('nav-menu').click();
   await page.getByTestId('nav-sign-out').click();
 
@@ -117,8 +123,10 @@ test('the invoice history lists a customer order', async ({ page, request }) => 
   await expect(page.getByRole('row').filter({ hasText: '1 Broadway' })).toBeVisible();
 });
 
-test('signed-in account can view messages', async ({ page, context }) => {
-  await loginAsCustomer02(page, context);
+test('signed-in account can view messages', async ({ page }) => {
+  const customer = createTestCustomer('messages');
+  await registerTestCustomer(page, customer);
+  await loginTestCustomer(page, customer);
   await page.goto('/account/messages');
 
   await expect(page.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible();

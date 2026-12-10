@@ -323,7 +323,7 @@ function readTestCounts(jsonFile) {
   const passed = stats.expected + stats.flaky;
   const failed = stats.unexpected;
   const skipped = stats.skipped;
-  return { passed, failed, skipped, total: passed + failed + skipped };
+  return { passed, failed, skipped, flaky: stats.flaky, total: passed + failed + skipped };
 }
 
 async function runRegression(projects) {
@@ -358,7 +358,7 @@ async function runRegression(projects) {
   });
 
   const ended = new Date();
-  let counts = { passed: 0, failed: 0, skipped: 0, total: 0 };
+  let counts = { passed: 0, failed: 0, skipped: 0, flaky: 0, total: 0 };
   let reportError;
   try {
     counts = readTestCounts(jsonFile);
@@ -428,4 +428,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { readHistory, suites, writeHistory };
+module.exports = { readHistory, readTestCounts, suites, writeHistory };

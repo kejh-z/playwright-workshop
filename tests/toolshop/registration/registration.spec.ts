@@ -116,7 +116,10 @@ test('password strength meter increases from Weak to Excellent', async ({ page }
     widths.push(Number(style?.match(/width:\s*([\d.]+)%/)?.[1] ?? 0));
   }
 
-  expect(widths.at(-1)).toBe(100);
+  await expect.poll(async () => {
+    const style = await meter.getAttribute('style');
+    return Number(style?.match(/width:\s*([\d.]+)%/)?.[1] ?? 0);
+  }, { message: 'A strong password should eventually fill the strength meter.' }).toBe(100);
 });
 
 test('registration rejects an email address that already exists', async ({ page }) => {
