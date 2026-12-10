@@ -4,6 +4,11 @@ import path from 'node:path';
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+const timingMode = process.env.TOOLSHOP_TIMING_MODE;
+if (timingMode !== undefined && timingMode !== 'normal' && timingMode !== 'slow') {
+  throw new Error('TOOLSHOP_TIMING_MODE must be normal or slow.');
+}
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -19,6 +24,9 @@ export default defineConfig({
     testIdAttribute: 'data-test',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    launchOptions: {
+      slowMo: timingMode === 'slow' ? 250 : 0,
+    },
   },
   projects: [
     {

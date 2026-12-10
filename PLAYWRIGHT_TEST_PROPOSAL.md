@@ -105,6 +105,25 @@ version-4 artifact format supported by `actions/deploy-pages@v5`. Do not replace
 it with the version-7 artifact format without checking deploy compatibility.
 The separate diagnostics artifact does not have this Pages constraint.
 
+### Focused timing comparison
+
+Run **Actions -> Playwright timing comparison -> Run workflow -> main** to
+compare normal speed with a 250 ms delay between browser actions. This manual
+workflow runs the same three existing checks in each mode: login-page rendering
+and page health, cart persistence after reload, and German navigation
+translation. The cart check creates a temporary cart and uses its existing
+cleanup; no account secrets, registrations, or orders are needed.
+
+The two jobs run sequentially with no retries. Assertions, readiness checks,
+and timeouts stay identical so that only action speed changes. Read each job's
+test log and summary to compare results. A slower pass suggests a timing
+sensitivity, but one comparison cannot establish the root cause or rule out
+changes in the shared demo site between jobs. Raw reports and traces are not
+uploaded, and the experiment does not update Pages or the scheduled full suite.
+
+For the same focused comparison locally, set `TOOLSHOP_TIMING_MODE` to `normal`
+or `slow` before running Playwright. Leaving it unset keeps normal speed.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone

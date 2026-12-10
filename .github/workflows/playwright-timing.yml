@@ -1,0 +1,61 @@
+name: Playwright timing comparison
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    name: ${{ matrix.mode }} speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        mode: [normal, slow]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Compare login page, cart reload, and German translation
+        id: timing
+        env:
+          TOOLSHOP_TIMING_MODE: ${{ matrix.mode }}
+        run: >-
+          npx playwright test
+          --project=toolshop-cart
+          --project=toolshop-navigation
+          --grep "(main pages have no unexpected JavaScript or console errors|language DE translates the main navigation|the cart remains available after reloading the page)$"
+          --retries=0
+          --workers=1
+          --reporter=line
+
+      - name: Summarize comparison
+        if: always()
+        env:
+          TIMING_MODE: ${{ matrix.mode }}
+          RESULT: ${{ steps.timing.outcome }}
+        shell: bash
+        run: |
+          {
+            echo "### Timing experiment: $TIMING_MODE"
+            echo "- Test step: $RESULT"
+            echo "- Normal: 0 ms; slow: 250 ms between browser actions."
+            echo "- Same three tests, assertions, and timeouts; no retries."
+            echo "- Detailed per-test results are in the test step log."
+          } >> "$GITHUB_STEP_SUMMARY"
