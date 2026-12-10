@@ -1,0 +1,104 @@
+name: Playwright regression tests
+
+on:
+  schedule:
+    # GitHub cron is UTC. These four hours cover both CET and CEST; a guard
+    # below runs the tests only when the Berlin local hour is 07 or 19.
+    - cron: '0 5,6,17,18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: playwright-regression
+  cancel-in-progress: false
+
+jobs:
+  schedule-window:
+    name: Check Europe/Berlin schedule
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.window.outputs.should_run }}
+    steps:
+      - name: Check local run time
+        id: window
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          local_hour="$(TZ=Europe/Berlin date +%H)"
+          if [[ "$local_hour" == "07" || "$local_hour" == "19" ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping this UTC trigger; it is not 07:00 or 19:00 in Europe/Berlin."
+          fi
+
+  regression:
+    name: Run complete Toolshop suite
+    needs: schedule-window
+    if: needs.schedule-window.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Test dashboard generator
+        run: npm run test:ci-dashboard
+
+      - name: Run all Toolshop suites
+        id: regression-run
+        env:
+          TOOLSHOP_TEST_EMAIL: ${{ secrets.TOOLSHOP_TEST_EMAIL }}
+          TOOLSHOP_TEST_PASSWORD: ${{ secrets.TOOLSHOP_TEST_PASSWORD }}
+        run: npm run regression:run
+
+      - name: Generate summary-only dashboard
+        id: dashboard
+        if: always() && (steps.regression-run.outcome == 'success' || steps.regression-run.outcome == 'failure')
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: node scripts/generate-actions-dashboard.cjs
+
+      - name: Configure GitHub Pages
+        id: configure-pages
+        if: always() && steps.dashboard.outcome == 'success'
+        uses: actions/configure-pages@v5
+
+      - name: Upload summary dashboard
+        id: upload-pages
+        if: always() && steps.configure-pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy summary dashboard
+        id: deployment
+        if: always() && steps.upload-pages.outcome == 'success'
+        uses: actions/deploy-pages@v4

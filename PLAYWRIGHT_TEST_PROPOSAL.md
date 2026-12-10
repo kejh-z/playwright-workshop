@@ -66,6 +66,25 @@ stores its history and archived HTML reports in the persistent
 periodic runs are not enabled. The Docker and host dashboards keep separate
 histories.
 
+## GitHub Actions and read-only dashboard
+
+The `Playwright regression tests` workflow runs all Toolshop suites at 07:00
+and 19:00 Europe/Berlin time and can also be started manually from the Actions
+tab. GitHub scheduled workflows use UTC, so the workflow checks the local
+Europe/Berlin time around the CET/CEST change and skips the non-matching UTC
+trigger. Scheduled workflows run only from the repository's default branch.
+
+Add repository Actions secrets named `TOOLSHOP_TEST_EMAIL` and
+`TOOLSHOP_TEST_PASSWORD` under **Settings → Secrets and variables → Actions**.
+The workflow passes them only to the test command. Configure **Settings →
+Pages → Build and deployment → Source** to use **GitHub Actions**. The Pages
+site is a read-only summary of the latest run; it does not publish test data or
+detailed Playwright reports. The linked Actions run provides its logs, and older
+runs remain available from the Actions tab. GitHub may delay scheduled starts,
+so the schedule targets the 07:00/19:00 local hour rather than guaranteeing the
+exact start minute. The full suites may create demo accounts and orders twice
+daily; repeated runs can add records or affect shared demo inventory.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone

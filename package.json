@@ -24,7 +24,8 @@
     "regression:watch": "node scripts/regression-runner.cjs",
     "regression:dashboard": "node scripts/dashboard-server.cjs",
     "regression:docker:dashboard": "docker compose up --build -d dashboard",
-    "regression:docker:dashboard:stop": "docker compose stop dashboard"
+    "regression:docker:dashboard:stop": "docker compose stop dashboard",
+    "test:ci-dashboard": "node --test scripts/generate-actions-dashboard.test.cjs"
   },
   "keywords": [],
   "author": "",
