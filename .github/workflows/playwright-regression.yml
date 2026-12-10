@@ -111,12 +111,22 @@ jobs:
         if: always() && steps.dashboard.outcome == 'success'
         uses: actions/configure-pages@v6
 
+      - name: Package summary dashboard
+        id: package-pages
+        if: always() && steps.configure-pages.outcome == 'success'
+        shell: bash
+        run: tar --directory site --create --file "$RUNNER_TEMP/artifact.tar" index.html
+
       - name: Upload summary dashboard
         id: upload-pages
-        if: always() && steps.configure-pages.outcome == 'success'
-        uses: actions/upload-pages-artifact@v5
+        if: always() && steps.package-pages.outcome == 'success'
+        # v6 uses Node 24 and the version-4 artifact format deploy-pages supports.
+        uses: actions/upload-artifact@v6
         with:
-          path: site
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Deploy summary dashboard
         id: deployment

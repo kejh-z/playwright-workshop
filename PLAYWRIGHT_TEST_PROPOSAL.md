@@ -99,6 +99,12 @@ local reports but are not uploaded or published. Inspect those locally if
 deeper investigation is needed. CI-only issues may require a sanitized,
 targeted reproduction; raw traces can contain credentials and page data.
 
+The Pages upload packages only the generated `index.html` in a tar archive.
+It uses `actions/upload-artifact@v6`: this runs on Node 24 but emits the
+version-4 artifact format supported by `actions/deploy-pages@v5`. Do not replace
+it with the version-7 artifact format without checking deploy compatibility.
+The separate diagnostics artifact does not have this Pages constraint.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone
