@@ -145,6 +145,61 @@ without a recognized Angular code are counted without retaining their messages.
 Failed state capture is reported as such, not treated as a successful snapshot.
 The diagnostic fixture is disabled for normal local and scheduled runs.
 
+## Separate self-hosted Actions runner
+
+The full regression and timing-comparison test jobs target the repository's
+`self-hosted`, `Linux`, `X64`, `toolshop-docker` runner. The schedule-window job
+still uses GitHub-hosted infrastructure. This avoids the HTTP 403 responses
+observed for login, checkout, and translations on GitHub-hosted test runners.
+It does not fix independent demo-site or account failures.
+
+The runner is a separate container, `playwright-workshop-actions-runner`, built
+from the official `ghcr.io/actions/actions-runner` image, in its own Compose
+project. It has no published
+ports, no host Docker-socket mount, and no dashboard/report volume mounts.
+GitHub checks out the committed source into its own persistent runner-state
+volume; the host's `.env` is not copied or mounted. Existing repository Actions
+secrets still supply the authenticated tests.
+
+Start it independently from the dashboard:
+
+```powershell
+New-Item -ItemType Directory -Force docker\actions-runner\secrets
+docker compose -f docker-compose.actions-runner.yml up --build -d
+docker logs --tail 30 playwright-workshop-actions-runner
+```
+
+For first-time registration, open **Settings -> Actions -> Runners -> New
+self-hosted runner** for this repository and select **Linux / x64**. Save only
+the short-lived token from the displayed `./config.sh ... --token ...` command
+in `docker\actions-runner\secrets\registration-token` using a local editor.
+Do not paste the token into chat, commit it, or save the whole command.
+The container waits for this file, then registers with the `toolshop-docker`
+label. Verify **Idle** in GitHub and **Listening for Jobs** in the container log.
+Delete the token file after registration; the separate state volume preserves
+registration across restarts. An expired/invalid token produces an explicit
+registration failure; replace it with a fresh token and restart the container.
+
+The secrets directory is excluded from Git and both Docker build contexts.
+The runner-state volume also contains sensitive runner credentials and job
+outputs; do not share or publish it.
+
+```powershell
+# Pause only the Actions runner; preserve registration and dashboard history
+docker compose -f docker-compose.actions-runner.yml stop
+
+# Resume it
+docker compose -f docker-compose.actions-runner.yml up -d
+```
+
+Only trusted `main` runs are allowed by these manual/scheduled workflows.
+Do not add pull-request/fork triggers or allow untrusted code to execute on
+this persistent runner, particularly because the repository is public.
+The runner user has sudo inside its container to install Playwright packages.
+Keep Docker Desktop and the host awake and connected at the scheduled times;
+jobs queue if this runner is offline. `restart: unless-stopped` restarts the
+container when Docker starts unless it was explicitly stopped.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone

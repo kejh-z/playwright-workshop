@@ -45,8 +45,8 @@ jobs:
   regression:
     name: Run complete Toolshop suite
     needs: schedule-window
-    if: needs.schedule-window.outputs.should_run == 'true'
-    runs-on: ubuntu-latest
+    if: needs.schedule-window.outputs.should_run == 'true' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, toolshop-docker]
     timeout-minutes: 180
     environment:
       name: github-pages

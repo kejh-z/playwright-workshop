@@ -9,7 +9,8 @@ permissions:
 jobs:
   timing:
     name: ${{ matrix.mode }} speed
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, toolshop-docker]
     timeout-minutes: 10
     strategy:
       fail-fast: false

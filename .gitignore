@@ -1,6 +1,7 @@
 
 # Playwright
 .env
+/docker/actions-runner/secrets/
 node_modules/
 /test-results/
 /playwright-report/

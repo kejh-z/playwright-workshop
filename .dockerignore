@@ -1,5 +1,6 @@
 .git
 .env
+docker/actions-runner/secrets/
 .env.*
 !.env.example
 .auth

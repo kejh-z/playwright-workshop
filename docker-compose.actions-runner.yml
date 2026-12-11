@@ -1,0 +1,25 @@
+name: playwright-workshop-actions
+
+services:
+  actions-runner:
+    image: playwright-workshop:actions-runner
+    build:
+      context: ./docker/actions-runner
+    container_name: playwright-workshop-actions-runner
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      RUNNER_REPOSITORY_URL: https://github.com/kejh-z/playwright-workshop
+      RUNNER_NAME: playwright-workshop-docker-runner
+      RUNNER_LABELS: toolshop-docker
+    volumes:
+      - actions_runner_state:/home/runner
+      - type: bind
+        source: ./docker/actions-runner/secrets
+        target: /run/runner-secrets
+        read_only: true
+
+volumes:
+  actions_runner_state:
+    name: playwright-workshop-actions-runner-state
