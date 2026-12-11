@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../browser-diagnostics';
 import { addProductToCart, deleteSessionCart } from '../test-helpers';
 
 test.afterEach(async ({ page, request }) => {

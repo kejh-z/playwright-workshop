@@ -36,6 +36,7 @@ jobs:
         id: timing
         env:
           TOOLSHOP_TIMING_MODE: ${{ matrix.mode }}
+          TOOLSHOP_BROWSER_DIAGNOSTICS: '1'
         run: >-
           npx playwright test
           --project=toolshop-cart
@@ -58,4 +59,5 @@ jobs:
             echo "- Normal: 0 ms; slow: 250 ms between browser actions."
             echo "- Same three tests, assertions, and timeouts; no retries."
             echo "- Detailed per-test results are in the test step log."
+            echo "- Look for [browser-diagnostics]: sanitized request statuses, error categories, and final page state."
           } >> "$GITHUB_STEP_SUMMARY"

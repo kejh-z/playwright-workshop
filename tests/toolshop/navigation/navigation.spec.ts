@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../browser-diagnostics';
 
 test('main navigation links open their expected pages', async ({ page }) => {
   await page.goto('/auth/login');

@@ -124,6 +124,27 @@ uploaded, and the experiment does not update Pages or the scheduled full suite.
 For the same focused comparison locally, set `TOOLSHOP_TIMING_MODE` to `normal`
 or `slow` before running Playwright. Leaving it unset keeps normal speed.
 
+The timing workflow also enables `TOOLSHOP_BROWSER_DIAGNOSTICS=1`. Its test logs
+include `[browser-diagnostics]` JSON records for each selected test. These record
+document/script/fetch/XHR response status and content-type categories, failed
+request categories, JavaScript error types and Angular error codes, and final
+login/cart/language presence checks. Main/polyfills/chunk scripts are classified
+separately; redirects and service-worker responses are marked. Up to ten cart
+GET responses are inspected only for a recognized items-array length, allowing
+an empty API cart to be distinguished from missing UI rendering. Failed body
+capture and unrecognized shapes are explicit; no cart contents are logged.
+Navigation targets and request URLs are reduced to fixed route and host
+categories; raw URLs, query strings, identifiers,
+request/response bodies, console messages, and page text are never included.
+Each test retains up to 100 general events, plus a separate set of up to 50
+errors/failed requests/HTTP error responses, ten document-navigation responses,
+and ten cart-body summaries so routine responses cannot crowd out those details.
+Omitted-event counts are explicit. CORS, content-security-policy, module-load,
+and hydration messages are reduced to fixed categories. Other console errors
+without a recognized Angular code are counted without retaining their messages.
+Failed state capture is reported as such, not treated as a successful snapshot.
+The diagnostic fixture is disabled for normal local and scheduled runs.
+
 ## Test data and credentials
 
 The tests use made-up names, unique `@example.com` addresses, synthetic phone
