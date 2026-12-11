@@ -173,6 +173,7 @@ For first-time registration, open **Settings -> Actions -> Runners -> New
 self-hosted runner** for this repository and select **Linux / x64**. Save only
 the short-lived token from the displayed `./config.sh ... --token ...` command
 in `docker\actions-runner\secrets\registration-token` using a local editor.
+Create this file if it does not exist; an empty file leaves the runner waiting.
 Do not paste the token into chat, commit it, or save the whole command.
 The container waits for this file, then registers with the `toolshop-docker`
 label. Verify **Idle** in GitHub and **Listening for Jobs** in the container log.

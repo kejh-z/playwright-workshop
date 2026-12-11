@@ -9,11 +9,16 @@ cd /home/runner
 if [[ ! -f .runner ]]; then
   token_file=/run/runner-secrets/registration-token
   echo "Waiting for a GitHub runner registration token in the dedicated secrets directory."
-  while [[ ! -s "$token_file" ]]; do
-    sleep 5
+  registration_token=''
+  while [[ -z "$registration_token" ]]; do
+    if [[ -s "$token_file" ]]; then
+      registration_token="$(tr -d '\r\n' < "$token_file")"
+    fi
+    if [[ -z "$registration_token" ]]; then
+      sleep 5
+    fi
   done
 
-  registration_token="$(tr -d '\r\n' < "$token_file")"
   if [[ ! "$registration_token" =~ ^[A-Za-z0-9_-]+$ ]]; then
     echo "Invalid registration-token file: save only the token, not the config command." >&2
     exit 1
